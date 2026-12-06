@@ -16,6 +16,7 @@ export type AppState = {
   mode: "after" | "before"; // Coach Today vs Current Coach
   judge: boolean;
   hiddenForms: string[]; // "I didn't attend"
+  restoredForms: string[]; // un-hidden forms for events you didn't attend
   filledForms: string[];
   bannerSnoozed: boolean; // "Remind me tomorrow"
   dmMode: DmTeamMode;
@@ -32,6 +33,7 @@ export const DEFAULT_STATE: AppState = {
   mode: "after",
   judge: false,
   hiddenForms: [],
+  restoredForms: [],
   filledForms: [],
   bannerSnoozed: false,
   dmMode: "coach-team",

@@ -97,7 +97,7 @@ export type DerivedForm = FormItem & { hidden: boolean; filled: boolean; pastDue
 export function deriveForms(s: AppState): DerivedForm[] {
   return FORMS.map((f) => ({
     ...f,
-    hidden: f.audience === "not-attended" || s.hiddenForms.includes(f.id),
+    hidden: (f.audience === "not-attended" && !s.restoredForms.includes(f.id)) || s.hiddenForms.includes(f.id),
     filled: s.filledForms.includes(f.id),
     pastDue: daysBetween(DEMO_TODAY, f.dueDay) < 0,
   }));

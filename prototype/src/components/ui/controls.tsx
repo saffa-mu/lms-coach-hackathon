@@ -16,6 +16,7 @@ export function TabPill({
   isNew,
   id,
   controls,
+  testId,
 }: {
   active: boolean;
   count?: number;
@@ -24,11 +25,13 @@ export function TabPill({
   isNew?: boolean;
   id?: string;
   controls?: string;
+  testId?: string;
 }) {
   return (
     <button
       type="button"
       role="tab"
+      data-testid={testId}
       id={id}
       aria-selected={active}
       aria-controls={controls}

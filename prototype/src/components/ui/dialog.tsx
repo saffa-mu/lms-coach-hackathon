@@ -30,6 +30,11 @@ export function Dialog({
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
+  // Keep the latest onClose without re-running the focus effect (inline handlers would steal focus).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -41,7 +46,7 @@ export function Dialog({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && dismissible) {
         e.stopPropagation();
-        onClose();
+        closeRef.current();
       }
       if (e.key === "Tab" && node) {
         const els = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE));
@@ -65,7 +70,7 @@ export function Dialog({
       document.body.style.overflow = overflow;
       prev?.focus?.();
     };
-  }, [open, onClose, dismissible]);
+  }, [open, dismissible]);
 
   if (!open) return null;
   return (
