@@ -4,6 +4,8 @@ A clickable concept prototype for the Coach LMS product hackathon.
 
 **Show what matters, mark it honestly, keep my place.**
 
+> The problem we solved and how: [docs/PROBLEM_AND_SOLUTION.md](docs/PROBLEM_AND_SOLUTION.md)
+
 > Concept prototype. Student and faculty names are fictional, and all data is mock data. This is not the official Coach product.
 
 ## Problem

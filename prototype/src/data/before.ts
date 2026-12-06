@@ -1,7 +1,7 @@
 import type { ItemType } from "@/data/tasks";
 
 /**
- * "Current Coach" replay data (BUILD_PROMPT §5 Before-mode). Reproduces what was seen in
+ * "Current Coach" replay data (Before mode). Reproduces what was seen in
  * the live app on 6 Dec 2026, shifted to the demo clock. Rendered with the same components.
  */
 export type BeforeItem = {

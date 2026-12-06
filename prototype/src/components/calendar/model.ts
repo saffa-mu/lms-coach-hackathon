@@ -22,7 +22,7 @@ export const FILTER_KIND: Record<Exclude<CalFilter, "all">, EventKind> = {
   holidays: "holiday",
 };
 
-/** 3px left border colour per event kind (BUILD_PROMPT §4 Calendar). */
+/** 3px left border colour per event kind. */
 export const KIND_COLOR: Record<EventKind, string> = {
   session: "var(--accent)",
   event: "var(--success)",

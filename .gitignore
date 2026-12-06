@@ -25,3 +25,9 @@ Thumbs.db
 
 # Local reference screenshots of the real Coach (personal data, never commit)
 reference/
+
+# Local tooling and Office lock files
+.claude/
+prototype/AGENTS.md
+prototype/CLAUDE.md
+~$*

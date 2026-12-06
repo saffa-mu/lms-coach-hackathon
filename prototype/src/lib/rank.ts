@@ -16,7 +16,7 @@ export type DerivedTask = {
   teamName?: string;
 };
 
-/** The one place that decides a task's honest status (BUILD_PROMPT §7). */
+/** The one place that decides a task's honest status. */
 export function deriveTask(task: Task, s: AppState): DerivedTask {
   const team = teamById(task.teamId);
   let submission: Submission | undefined;
