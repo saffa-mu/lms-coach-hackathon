@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DEMO_TODAY } from "@/data/clock";
 import { useApp } from "@/lib/store";
@@ -55,13 +55,26 @@ function AfterSchedule() {
   const pendingQuery = pending ? scheduleQuery(pending) : null;
   const value = pending && pendingQuery !== urlQuery ? pending : urlValue;
   const query = scheduleQuery(value);
+  // URL at the moment of the last click, to tell a late stale replace from "not caught up yet".
+  const urlAtClick = useRef<string | null>(null);
+  const urlQueryRef = useRef(urlQuery);
+  useEffect(() => {
+    urlQueryRef.current = urlQuery;
+  }, [urlQuery]);
 
   useEffect(() => {
     if (!hydrated) return;
     if (pending) {
-      // URL caught up: drop the optimistic copy.
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync local mirror to the URL
-      if (pendingQuery === urlQuery) setPending(null);
+      if (pendingQuery === urlQuery) {
+        // URL caught up: drop the optimistic copy.
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- sync local mirror to the URL
+        setPending(null);
+      } else if (urlQuery !== urlAtClick.current) {
+        // An older replace (e.g. the canonical-URL repair on load) landed after the click.
+        // Re-apply the click so the URL and the calendar agree.
+        urlAtClick.current = urlQuery;
+        router.replace(scheduleHref(pending), { scroll: false });
+      }
       return;
     }
     if (!canonical) {
@@ -78,6 +91,7 @@ function AfterSchedule() {
 
   const go = useCallback(
     (next: ScheduleState) => {
+      urlAtClick.current = urlQueryRef.current;
       setPending(next);
       router.replace(scheduleHref(next), { scroll: false });
     },

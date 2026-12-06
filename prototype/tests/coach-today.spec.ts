@@ -183,6 +183,22 @@ test.describe("S3 · Calendar keeps my place", () => {
     await expect(page.getByTestId("schedule-range")).toContainText("Dec 21");
   });
 
+  test("a click right after load wins over the URL repair (slow network)", async ({ page }) => {
+    let n = 0;
+    await page.route(/_rsc=/, async (r) => {
+      // first round trip (the canonical-URL repair) is the slowest, so it lands last
+      await new Promise((res) => setTimeout(res, n++ === 0 ? 2000 : 300));
+      await r.continue();
+    });
+    await page.goto("/schedule?view=week&date=2026-12-08&filter=all");
+    await page.getByTestId("schedule-next").click();
+    await expect(page.getByTestId("schedule-range")).toContainText("Dec 14");
+    await expect(page).toHaveURL(/date=2026-12-14/, { timeout: 10_000 });
+    await page.waitForTimeout(2500);
+    await expect(page).toHaveURL(/date=2026-12-14/);
+    await expect(page.getByTestId("schedule-range")).toContainText("Dec 14");
+  });
+
   test("router.replace: one Back leaves the schedule (no week-by-week history)", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("rail-schedule").click();
