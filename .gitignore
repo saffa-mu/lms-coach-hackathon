@@ -22,3 +22,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Local reference screenshots of the real Coach (personal data, never commit)
+reference/
