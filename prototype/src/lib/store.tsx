@@ -23,6 +23,7 @@ export type AppState = {
   dmReplacedByYou: Submission | null;
   cepSubmission: Submission | null;
   cepInTeam: boolean;
+  cepCreatedTeam: { name: string; code: string } | null; // a team you made in Coach for CEP
   doneTasks: string[]; // individual uploads done in the prototype
   readSections: string[];
   digest: boolean;
@@ -40,6 +41,7 @@ export const DEFAULT_STATE: AppState = {
   dmReplacedByYou: null,
   cepSubmission: null,
   cepInTeam: true,
+  cepCreatedTeam: null,
   doneTasks: [],
   readSections: [],
   digest: false,

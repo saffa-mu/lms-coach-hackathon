@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, ChevronDown, ClipboardCheck, Info, Users, X } from "lucide-react";
+import { Archive, ChevronDown, ClipboardCheck, Info, Sparkles, Users, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { RANK_RULE, requiredOpenForms, deriveForms, tasksIn, weightText, type DerivedTask } from "@/lib/rank";
 import { dueLabel, parseDay } from "@/lib/dates";
@@ -66,6 +66,28 @@ export function TodoPanel({ className }: { className?: string }) {
   const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
   const dateNum = String(d.getDate()).padStart(2, "0");
 
+  const showCoachMark = !before && !state.formsCoachSeen;
+
+  const openTab = (k: TabKey) => {
+    setTab(k);
+    if (k === "forms" && !state.formsCoachSeen) update({ formsCoachSeen: true });
+  };
+
+  // WAI-ARIA tabs pattern: Left/Right move between tabs, Home/End jump to the ends.
+  const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const last = tabs.length - 1;
+    const next =
+      e.key === "ArrowRight" ? (i === last ? 0 : i + 1)
+      : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1)
+      : e.key === "Home" ? 0
+      : e.key === "End" ? last
+      : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    openTab(tabs[next]);
+    document.getElementById(`todo-tab-btn-${tabs[next]}`)?.focus();
+  };
+
   const snooze = () => {
     update({ bannerSnoozed: true });
     show({ message: "Okay, we'll remind you tomorrow.", undo: () => update({ bannerSnoozed: false }) });
@@ -125,7 +147,7 @@ export function TodoPanel({ className }: { className?: string }) {
               {reqOpen.length} required form{reqOpen.length === 1 ? "" : "s"} due this week ·{" "}
               <button
                 type="button"
-                onClick={() => setTab("forms")}
+                onClick={() => openTab("forms")}
                 className="rounded-sm font-medium text-accent underline-offset-2 hover:underline"
               >
                 Open Forms
@@ -147,13 +169,14 @@ export function TodoPanel({ className }: { className?: string }) {
 
       {/* Tabs */}
       <div role="tablist" aria-label="To-do lists" className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 pb-3 pt-3">
-        {tabs.map((k) => (
+        {tabs.map((k, i) => (
           <span key={k} className="relative shrink-0">
             <TabPill
               testId={`todo-tab-${k}`}
               active={tab === k}
               count={counts[k]}
-              onClick={() => setTab(k)}
+              onClick={() => openTab(k)}
+              onKeyDown={(e) => onTabKey(e, i)}
               isNew={k === "forms"}
               id={`todo-tab-btn-${k}`}
               controls={`todo-tabpanel-${k}`}
@@ -165,6 +188,27 @@ export function TodoPanel({ className }: { className?: string }) {
         ))}
       </div>
 
+      {/* One-time coach mark for the new Forms tab (Nielsen #10) */}
+      {showCoachMark && (
+        <div
+          data-testid="forms-coach-mark"
+          className="mx-4 mb-3 flex items-center gap-2 rounded-md border-[0.8px] border-line-3 bg-accent-08 px-3 py-2 text-xs text-text-3"
+        >
+          <Sparkles size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="font-medium text-text-1">All forms now live here.</span> Required, optional and feedback forms, in one tab.
+          </span>
+          <button
+            type="button"
+            onClick={() => update({ formsCoachSeen: true })}
+            data-testid="forms-coach-mark-dismiss"
+            className="shrink-0 rounded-sm font-medium text-accent hover:underline"
+          >
+            Got it
+          </button>
+        </div>
+      )}
+
       {/* List */}
       <div
         role="tabpanel"
@@ -172,7 +216,7 @@ export function TodoPanel({ className }: { className?: string }) {
         aria-labelledby={`todo-tab-btn-${tab}`}
         className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-1"
       >
-        {before ? <BeforeList tab={tab} /> : <AfterList tab={tab} setTab={setTab} today={today} upcoming={upcoming} overdue={overdue} />}
+        {before ? <BeforeList tab={tab} /> : <AfterList tab={tab} setTab={openTab} today={today} upcoming={upcoming} overdue={overdue} />}
       </div>
     </Panel>
   );

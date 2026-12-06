@@ -17,6 +17,7 @@ export function TabPill({
   id,
   controls,
   testId,
+  onKeyDown,
 }: {
   active: boolean;
   count?: number;
@@ -26,11 +27,14 @@ export function TabPill({
   id?: string;
   controls?: string;
   testId?: string;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <button
       type="button"
       role="tab"
+      tabIndex={active ? 0 : -1}
+      onKeyDown={onKeyDown}
       data-testid={testId}
       id={id}
       aria-selected={active}

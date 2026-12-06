@@ -110,6 +110,40 @@ test.describe("S2 · Forms", () => {
     await tab(page, "forms").click();
     await expect(panel(page)).toContainText("Course feedback: Product Growth (mid-term)");
   });
+
+  test("one-time coach mark on the Forms tab: Got it hides it for good", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("forms-coach-mark")).toContainText("All forms now live here");
+    await page.getByTestId("forms-coach-mark-dismiss").click();
+    await expect(page.getByTestId("forms-coach-mark")).toHaveCount(0);
+    await page.reload();
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByTestId("forms-coach-mark")).toHaveCount(0);
+  });
+
+  test("opening the Forms tab also retires the coach mark", async ({ page }) => {
+    await page.goto("/");
+    await tab(page, "forms").click();
+    await expect(page.getByTestId("forms-coach-mark")).toHaveCount(0);
+  });
+
+  test("To-Do tabs: arrow keys, Home and End move between tabs", async ({ page }) => {
+    await page.goto("/");
+    await tab(page, "today").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tab(page, "upcoming")).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, "upcoming")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(tab(page, "concern")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(tab(page, "today")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowLeft");
+    await expect(tab(page, "concern")).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(tab(page, "today")).toBeFocused();
+    // only the active tab sits in the Tab order
+    await expect(tab(page, "upcoming")).toHaveAttribute("tabindex", "-1");
+  });
 });
 
 test.describe("S3 · Calendar keeps my place", () => {
@@ -227,6 +261,23 @@ test.describe("S4 · Team submission", () => {
   test("join a team with a 6-character code", async ({ page }) => {
     await page.goto("/assignments/cep-teardown");
     await expect(page.getByTestId("team-block")).toContainText(/NIM8Q4/);
+  });
+
+  test("a team you create is saved and survives a reload", async ({ page }) => {
+    await page.goto("/assignments/cep-teardown");
+    await page.getByTestId("leave-team-button").click();
+    await page.getByTestId("leave-confirm").click();
+    await page.getByTestId("create-join-button").click();
+    await page.getByRole("tab", { name: "Create team" }).click();
+    await page.getByTestId("team-name-input").fill("Teardown Crew");
+    await page.getByTestId("create-submit").click();
+    const code = (await page.getByTestId("created-code").textContent())?.trim() ?? "";
+    expect(code).toMatch(/^[A-Z0-9]{6}$/);
+    await page.getByRole("button", { name: "Back to assignment" }).click();
+    await page.reload();
+    const block = page.getByTestId("team-block");
+    await expect(block).toContainText("Teardown Crew");
+    await expect(block).toContainText(code);
   });
 
   test("unknown assignment shows a friendly message", async ({ page }) => {

@@ -328,7 +328,9 @@ function CepTeamBlock({ task }: { task: Task }) {
   const { state, update } = useApp();
   const { show } = useToast();
   const courseTeam = teamById(task.teamId)!;
-  const [created, setCreated] = useState<{ name: string; code: string } | null>(null);
+  // Saved in the store so a team you create survives a reload, like a real team would.
+  const created = state.cepCreatedTeam;
+  const setCreated = (t: { name: string; code: string } | null) => update({ cepCreatedTeam: t });
 
   const [joinOpen, setJoinOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
