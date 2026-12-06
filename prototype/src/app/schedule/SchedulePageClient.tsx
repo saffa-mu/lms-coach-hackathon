@@ -44,25 +44,45 @@ function AfterSchedule() {
   const savedRaw = useSyncExternalStore(noopSubscribe, readSaved, () => null);
   const saved = useMemo(() => parseSaved(savedRaw), [savedRaw]);
 
-  const value = useMemo(() => resolveSchedule(sp, saved), [sp, saved]);
+  const urlValue = useMemo(() => resolveSchedule(sp, saved), [sp, saved]);
+  const urlQuery = scheduleQuery(urlValue);
+  const canonical = sp.toString() === urlQuery;
+
+  // Show the week you clicked to at once. router.replace takes a server round trip, so on a slow
+  // network fast ‹ › clicks would otherwise compute from the week still in the URL.
+  // Once the URL catches up, `pending` matches it and the URL is the source of truth again.
+  const [pending, setPending] = useState<ScheduleState | null>(null);
+  const pendingQuery = pending ? scheduleQuery(pending) : null;
+  const value = pending && pendingQuery !== urlQuery ? pending : urlValue;
   const query = scheduleQuery(value);
-  const canonical = sp.toString() === query;
 
   useEffect(() => {
     if (!hydrated) return;
+    if (pending) {
+      // URL caught up: drop the optimistic copy.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync local mirror to the URL
+      if (pendingQuery === urlQuery) setPending(null);
+      return;
+    }
     if (!canonical) {
       // Restore saved place / repair bad params without adding a history entry.
-      router.replace(`/schedule?${query}`, { scroll: false });
+      router.replace(`/schedule?${urlQuery}`, { scroll: false });
       return;
     }
     try {
-      window.sessionStorage.setItem(SCHEDULE_KEY, JSON.stringify(value));
+      window.sessionStorage.setItem(SCHEDULE_KEY, JSON.stringify(urlValue));
     } catch {
       /* storage blocked: the URL still keeps the place */
     }
-  }, [hydrated, canonical, query, router, value]);
+  }, [hydrated, pending, pendingQuery, canonical, urlQuery, router, urlValue]);
 
-  const go = useCallback((next: ScheduleState) => router.replace(scheduleHref(next), { scroll: false }), [router]);
+  const go = useCallback(
+    (next: ScheduleState) => {
+      setPending(next);
+      router.replace(scheduleHref(next), { scroll: false });
+    },
+    [router],
+  );
 
   return (
     <ScheduleSurface variant="page" value={value} onChange={go} fromHref={`/schedule?${query}`} keyboard pins />

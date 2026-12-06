@@ -168,6 +168,21 @@ test.describe("S3 · Calendar keeps my place", () => {
     await expect(page.getByTestId("schedule-range")).toContainText("Dec 14");
   });
 
+  test("fast ‹ › clicks on a slow network land on the right week", async ({ page }) => {
+    // Delay any server round trip, as on a real network. Week changes must not depend on one.
+    await page.route(/_rsc=/, async (r) => {
+      await new Promise((res) => setTimeout(res, 1200));
+      await r.continue();
+    });
+    await page.goto("/schedule?view=week&date=2026-12-14&filter=all");
+    await expect(page.getByTestId("schedule-range")).toContainText("Dec 14");
+    await page.getByTestId("schedule-next").click();
+    await page.getByTestId("schedule-next").click();
+    await page.getByTestId("schedule-prev").click();
+    await expect(page).toHaveURL(/date=2026-12-21/);
+    await expect(page.getByTestId("schedule-range")).toContainText("Dec 21");
+  });
+
   test("router.replace: one Back leaves the schedule (no week-by-week history)", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("rail-schedule").click();
