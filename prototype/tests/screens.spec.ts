@@ -58,8 +58,11 @@ test("06 calendar week kept", async ({ page }) => {
   await page.goto("/schedule?view=week&date=2026-12-14&filter=all");
   await expect(page.getByTestId("schedule-range")).toBeVisible();
   await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="cal-event-growth-talk"]');
-    el?.scrollIntoView({ block: "center" });
+    // scroll only the calendar's own scroll area so the header stays in view
+    let el = document.querySelector('[data-testid="cal-event-growth-talk"]')?.parentElement ?? null;
+    while (el && !(el.scrollHeight > el.clientHeight + 4 && getComputedStyle(el).overflowY !== "visible")) el = el.parentElement;
+    if (el && el !== document.documentElement && el !== document.body) el.scrollTop = 160;
+    window.scrollTo(0, 0);
   });
   await page.waitForTimeout(300);
   await page.screenshot({ path: shot("06-calendar-week-kept.png") });

@@ -93,11 +93,11 @@ export function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
           <button
             type="button"
             onClick={onSearch}
-            className="hidden h-10 w-[240px] items-center gap-2 rounded-full border-[0.8px] border-line-3 px-3 text-left text-xs text-text-6 hover:border-line-4 lg:flex"
+            className="hidden h-10 w-[250px] shrink-0 items-center gap-2 rounded-full border-[0.8px] border-line-3 px-3 text-left text-xs text-text-6 hover:border-line-4 lg:flex"
             aria-label="Search (Ctrl+K)"
           >
             <Search size={18} strokeWidth={1.5} className="text-text-1" />
-            <span className="flex-1">Type to search...</span>
+            <span className="flex-1 whitespace-nowrap">Type to search...</span>
             <span className="text-[10px] text-text-5">⌘K |</span>
             <kbd className="rounded border-[0.8px] border-line-4 px-1 text-[9px] text-text-5">CTRL</kbd>
             <span className="text-[10px] text-text-5">+ K</span>

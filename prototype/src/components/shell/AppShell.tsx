@@ -70,7 +70,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         type="button"
         aria-label="Sticky notes"
         onClick={() => show({ message: "Sticky notes aren't part of this prototype." })}
-        className="fixed right-5 top-[96px] z-30 hidden rotate-6 rounded-sm bg-yellow p-1.5 text-black shadow-lg md:block"
+        className={cn(
+          "fixed right-5 top-[96px] z-30 hidden rotate-6 rounded-sm bg-yellow p-1.5 text-black shadow-lg",
+          pathname === "/" && "md:block",
+        )}
       >
         <StickyNote size={22} strokeWidth={1.75} />
       </button>

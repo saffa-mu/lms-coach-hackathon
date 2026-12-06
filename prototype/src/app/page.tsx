@@ -11,15 +11,15 @@ import { TodoPanel } from "@/components/todo/TodoPanel";
  */
 export default function DashboardPage() {
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 pt-3 md:grid md:grid-cols-1 lg:grid-cols-3 lg:gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 pt-3 md:grid md:grid-cols-1 lg:grid-cols-12 lg:gap-4">
       <GreetingCard className="order-0 md:hidden" />
-      <QuickCards className="hidden md:grid md:order-1 lg:col-span-3" />
-      <TodayStripRouted className="order-1 md:order-2 lg:col-span-3" />
-      <div className="order-3 min-w-0 md:order-3 lg:col-span-2">
+      <QuickCards className="hidden md:grid md:order-1 lg:col-span-12" />
+      <TodayStripRouted className="order-1 md:order-2 lg:col-span-12" />
+      <div className="order-3 min-w-0 md:order-3 lg:col-span-7 xl:col-span-8">
         <ScheduleCard />
       </div>
-      <TodoPanel className="order-2 md:order-4 lg:sticky lg:top-[94px] lg:col-span-1 lg:max-h-[calc(100vh-106px)] lg:self-start" />
-      <BottomPanels className="order-4 md:order-5 lg:col-span-3" />
+      <TodoPanel className="order-2 md:order-4 lg:sticky lg:top-[94px] lg:col-span-5 xl:col-span-4 lg:max-h-[calc(100vh-106px)] lg:self-start" />
+      <BottomPanels className="order-4 md:order-5 lg:col-span-12" />
       <CareerCoachCard className="order-5 md:hidden" />
     </div>
   );

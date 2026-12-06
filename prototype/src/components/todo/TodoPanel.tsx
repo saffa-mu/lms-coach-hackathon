@@ -146,7 +146,7 @@ export function TodoPanel({ className }: { className?: string }) {
       )}
 
       {/* Tabs */}
-      <div role="tablist" aria-label="To-do lists" className="no-scrollbar flex gap-2.5 overflow-x-auto px-4 pb-3 pt-2">
+      <div role="tablist" aria-label="To-do lists" className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 pb-3 pt-3">
         {tabs.map((k) => (
           <span key={k} className="relative shrink-0">
             <TabPill

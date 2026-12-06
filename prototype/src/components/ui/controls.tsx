@@ -42,7 +42,16 @@ export function TabPill({
       )}
     >
       {children}
-      {isNew && !active && <span className="ml-1 rounded-sm bg-accent-10 px-1 text-[9px] font-semibold text-accent">NEW</span>}
+      {isNew && (
+        <span
+          className={cn(
+            "absolute -left-1.5 -top-1.5 rounded-sm px-[3px] text-[8px] font-bold leading-[12px]",
+            active ? "bg-black text-accent" : "bg-accent text-black",
+          )}
+        >
+          NEW
+        </span>
+      )}
       {count !== undefined && <CountBubble n={count} className="absolute -right-1.5 -top-1.5" />}
     </button>
   );
