@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+/** Set BASE_URL to run the suite against a deployed site instead of a local build. */
+const BASE_URL = process.env.BASE_URL;
 
 export default defineConfig({
   testDir: "./tests",
@@ -10,15 +12,17 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: BASE_URL ?? `http://localhost:${PORT}`,
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
-  webServer: {
-    command: `npx next start -p ${PORT}`,
-    port: PORT,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  webServer: BASE_URL
+    ? undefined
+    : {
+        command: `npx next start -p ${PORT}`,
+        port: PORT,
+        reuseExistingServer: true,
+        timeout: 60_000,
+      },
 });

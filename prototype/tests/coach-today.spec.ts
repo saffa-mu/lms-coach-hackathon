@@ -141,7 +141,7 @@ test.describe("S3 · Calendar keeps my place", () => {
     await page.getByTestId("schedule-next").click();
     await page.getByTestId("schedule-next").click();
     await page.goBack();
-    await expect(page).toHaveURL(/localhost:\d+\/$/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   });
 
   test("left rail restores last view from sessionStorage", async ({ page }) => {
