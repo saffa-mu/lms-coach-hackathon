@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BookOpen, CalendarDays, ChevronRight, Clock, FileText, MapPin, Presentation, Sparkles, Video } from "lucide-react";
@@ -14,6 +14,16 @@ import { DueChip, SoftTag } from "@/components/ui/chips";
 import { Tooltip } from "@/components/ui/tooltip";
 import { JudgePin } from "@/components/shell/JudgePin";
 import { cn } from "@/lib/cn";
+import { ClassHubDrawer } from "@/components/classhub/ClassHubDrawer";
+
+type OpenHub = (id: string, section?: string) => void;
+
+/** Plain click opens the drawer; Ctrl/Cmd/Shift/middle click keeps normal link behaviour (new tab, full page). */
+const drawerClick = (open: () => void) => (ev: React.MouseEvent) => {
+  if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+  ev.preventDefault();
+  open();
+};
 
 /** Next day after `date` that has a class, with its first session. */
 function nextClassAfter(date: string): CalEvent | undefined {
@@ -39,7 +49,15 @@ function statusFor(e: CalEvent, date: string, nextId?: string): { label: string;
 }
 
 /** S1 · "Today" class strip. Pass `date` to show another day (e.g. to demo the empty state). */
-export function TodayStrip({ date = DEMO_TODAY, className }: { date?: string; className?: string }) {
+export function TodayStrip({
+  date = DEMO_TODAY,
+  className,
+  onOpenHub,
+}: {
+  date?: string;
+  className?: string;
+  onOpenHub: OpenHub;
+}) {
   const { state } = useApp();
   if (state.mode === "before") return null; // Current Coach has no Today strip
 
@@ -91,7 +109,7 @@ export function TodayStrip({ date = DEMO_TODAY, className }: { date?: string; cl
       ) : (
         <ul className="no-scrollbar -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
           {sessions.map((e) => (
-            <SessionCard key={e.id} e={e} status={statusFor(e, date, nextId)} />
+            <SessionCard key={e.id} e={e} status={statusFor(e, date, nextId)} onOpen={onOpenHub} />
           ))}
         </ul>
       )}
@@ -99,7 +117,15 @@ export function TodayStrip({ date = DEMO_TODAY, className }: { date?: string; cl
   );
 }
 
-function SessionCard({ e, status }: { e: CalEvent; status: { label: string; tone: "accent" | "quiet" } | null }) {
+function SessionCard({
+  e,
+  status,
+  onOpen,
+}: {
+  e: CalEvent;
+  status: { label: string; tone: "accent" | "quiet" } | null;
+  onOpen: OpenHub;
+}) {
   const m = e.materials;
   const task = e.linkedTaskId ? taskById(e.linkedTaskId) : undefined;
   const w = task ? weightText(task) : undefined;
@@ -132,7 +158,12 @@ function SessionCard({ e, status }: { e: CalEvent; status: { label: string; tone
           </DueChip>
         )}
       </div>
-      <Link href={href} className="rounded-sm text-sm font-medium leading-[1.3] text-text-2 hover:text-text-1">
+      <Link
+        href={href}
+        onClick={drawerClick(() => onOpen(e.id))}
+        data-testid={`today-open-${e.id}`}
+        className="rounded-sm text-sm font-medium leading-[1.3] text-text-2 hover:text-text-1"
+      >
         <span className="line-clamp-2">{e.subtitle ?? e.title}</span>
       </Link>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-4">
@@ -154,7 +185,8 @@ function SessionCard({ e, status }: { e: CalEvent; status: { label: string; tone
           {mats.map(({ key, label, Icon, title, muted }) => (
             <Tooltip key={key} label={title ?? label} side="top">
               <Link
-                href={`${href}#${key}`}
+                href={`${href}#hub-${key}`}
+                onClick={drawerClick(() => onOpen(e.id, key))}
                 aria-label={`${label}: ${title ?? ""}`.replace(/: $/, "")}
                 className={cn(
                   "flex h-7 items-center gap-1.5 rounded-md border-[0.8px] border-line-3 px-2 text-xs transition-colors hover:border-line-6",
@@ -168,7 +200,7 @@ function SessionCard({ e, status }: { e: CalEvent; status: { label: string; tone
           ))}
         </div>
       ) : (
-        <Link href={href} className="w-fit rounded-sm text-xs text-text-4 hover:text-text-1">
+        <Link href={href} onClick={drawerClick(() => onOpen(e.id))} className="w-fit rounded-sm text-xs text-text-4 hover:text-text-1">
           Materials will appear in the Class Hub
         </Link>
       )}
@@ -193,16 +225,26 @@ function SessionCard({ e, status }: { e: CalEvent; status: { label: string; tone
 }
 
 /** Reads `?day=YYYY-MM-DD` so the empty state can be demonstrated (e.g. `/?day=2026-12-12`). */
-function TodayStripFromParams({ className }: { className?: string }) {
+function TodayStripFromParams({ className, onOpenHub }: { className?: string; onOpenHub: OpenHub }) {
   const params = useSearchParams();
   const day = params.get("day");
-  return <TodayStrip date={isValidDay(day) ? day : DEMO_TODAY} className={className} />;
+  return <TodayStrip date={isValidDay(day) ? day : DEMO_TODAY} className={className} onOpenHub={onOpenHub} />;
 }
 
+/**
+ * The drawer state lives here, above the Suspense boundary: the strip renders once as a fallback and
+ * again once search params are read, and a click on the first copy must not be lost when it swaps.
+ */
 export function TodayStripRouted({ className }: { className?: string }) {
+  const [hub, setHub] = useState<{ id: string; section?: string } | null>(null);
+  const openHub = useCallback<OpenHub>((id, section) => setHub({ id, section }), []);
+  const closeHub = useCallback(() => setHub(null), []);
   return (
-    <Suspense fallback={<TodayStrip className={className} />}>
-      <TodayStripFromParams className={className} />
-    </Suspense>
+    <>
+      <Suspense fallback={<TodayStrip className={className} onOpenHub={openHub} />}>
+        <TodayStripFromParams className={className} onOpenHub={openHub} />
+      </Suspense>
+      <ClassHubDrawer id={hub?.id ?? null} section={hub?.section} onClose={closeHub} />
+    </>
   );
 }

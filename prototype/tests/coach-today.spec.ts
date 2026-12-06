@@ -21,6 +21,12 @@ function collectErrors(page: Page) {
 }
 
 const panel = (page: Page) => page.getByTestId("todo-panel");
+
+/** Go to a page and wait until React has hydrated (clicks before that can't be handled by any SSR app). */
+async function gotoReady(page: Page, url: string) {
+  await page.goto(url);
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+}
 const tab = (page: Page, name: string) => page.getByTestId(`todo-tab-${name}`);
 
 test.describe("S1 · Dashboard: what matters", () => {
@@ -348,6 +354,49 @@ test.describe("P1 · Judge mode, Before/After, notifications, class hub", () => 
     await page.goto("/sessions/pg-s6");
     await expect(page.locator("main")).toContainText("Pricing & packaging pre-read");
     await expect(page.locator("main")).toContainText("Session 6 Independent Research");
+  });
+
+  test("Today strip opens the Class Hub drawer; Esc closes it and focus returns", async ({ page }) => {
+    const errors = collectErrors(page);
+    await gotoReady(page, "/");
+    const opener = page.getByTestId("today-open-pg-s6");
+    await opener.click();
+    const drawer = page.getByTestId("class-hub-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(page).toHaveURL(/\/$/); // stays on the dashboard
+    await expect(drawer).toContainText("Pricing & packaging pre-read");
+    await expect(drawer).toContainText("Session 6 Independent Research");
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+
+  test("drawer: material chip jumps to its section; concern dialog closes on its own Esc", async ({ page }) => {
+    await gotoReady(page, "/");
+    await page.getByTestId("today-card-pg-s6").getByRole("link", { name: /^Lens notes/ }).click();
+    const drawer = page.getByTestId("class-hub-drawer");
+    await expect(drawer.locator("#hub-notes")).toBeFocused();
+    await drawer.getByRole("button", { name: "Raise attendance concern" }).click();
+    const concern = page.getByRole("dialog", { name: "Raise attendance concern" });
+    await expect(concern).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(concern).toHaveCount(0);
+    await expect(drawer).toBeVisible(); // only the inner dialog closed
+    await page.getByTestId("class-hub-full-page").click();
+    await expect(page).toHaveURL(/\/sessions\/pg-s6$/);
+    await expect(page.getByTestId("class-hub-drawer")).toHaveCount(0);
+    await expect(page.locator("main")).toContainText("Pricing & packaging pre-read");
+  });
+
+  test("drawer closes on the backdrop and on ✕", async ({ page }) => {
+    await gotoReady(page, "/");
+    await page.getByTestId("today-open-pg-s6").click();
+    await page.getByTestId("class-hub-close").click();
+    await expect(page.getByTestId("class-hub-drawer")).toHaveCount(0);
+    await page.getByTestId("today-open-pg-s6").click();
+    await page.mouse.click(20, 400);
+    await expect(page.getByTestId("class-hub-drawer")).toHaveCount(0);
   });
 
   test("Ctrl+K quick find opens and navigates", async ({ page }) => {

@@ -2,28 +2,14 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowLeft, BookOpenText, MapPin, NotebookPen, PlayCircle, Presentation, Clock, AlertCircle, type LucideIcon } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { eventById } from "@/data/sessions";
-import { courseByCode } from "@/data/courses";
-import { taskById } from "@/data/tasks";
-import { DEMO_TODAY } from "@/data/clock";
-import { dueLabel, fmtDayLong, fmtTime } from "@/lib/dates";
-import { deriveTask, weightText } from "@/lib/rank";
-import { useApp } from "@/lib/store";
-import { Button, Panel } from "@/components/ui/controls";
-import { DueChip, SoftTag, TypeTag } from "@/components/ui/chips";
-import { Dialog } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/toast";
+import { ClassHub } from "@/components/classhub/ClassHub";
 
-/** S5 · Class Hub: everything for one class in one place. */
+/** S5 · Class Hub: everything for one class in one place (also opens as a drawer from the Today strip). */
 export default function ClassHubPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { state } = useApp();
-  const { show } = useToast();
-  const [concern, setConcern] = useState(false);
-  const [reason, setReason] = useState("");
   const ev = eventById(id);
 
   if (!ev) {
@@ -31,154 +17,23 @@ export default function ClassHubPage() {
       <div className="mx-auto max-w-[640px] py-16 text-center">
         <h1 className="text-lg font-medium">We couldn&apos;t find that class.</h1>
         <p className="mt-2 text-sm text-text-5">It may have been rescheduled. Check your schedule for this week.</p>
-        <Link href="/schedule" className="mt-4 inline-block text-sm font-medium text-accent">Open Schedule</Link>
+        <Link href="/schedule" className="mt-4 inline-block text-sm font-medium text-accent">
+          Open Schedule
+        </Link>
       </div>
     );
   }
 
-  const course = ev.courseCode ? courseByCode(ev.courseCode) : undefined;
-  const linked = ev.linkedTaskId ? taskById(ev.linkedTaskId) : undefined;
-  const linkedD = linked ? deriveTask(linked, state) : undefined;
-  const m = ev.materials ?? {};
-  const isPast = ev.date < DEMO_TODAY;
-
   return (
     <div className="mx-auto max-w-[1040px] py-4">
-      <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} className="mb-4 inline-flex items-center gap-1.5 rounded-md text-sm text-text-4 hover:text-text-1">
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+        className="mb-4 inline-flex items-center gap-1.5 rounded-md text-sm text-text-4 hover:text-text-1"
+      >
         <ArrowLeft size={16} /> Back
       </button>
-
-      <Panel className="p-5">
-        <p className="text-xs text-text-5">{course ? `${course.code} | ${course.name}` : ev.title}</p>
-        <h1 className="mt-2 max-w-[760px] text-lg font-medium leading-[1.3] text-text-1">{ev.subtitle ?? ev.title}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <DueChip icon={Clock}>{fmtDayLong(ev.date)} · {fmtTime(ev.start)} – {fmtTime(ev.end)}</DueChip>
-          {ev.room && <DueChip icon={MapPin}>{ev.room}</DueChip>}
-          {ev.weightTag && <SoftTag>{ev.weightTag}</SoftTag>}
-          {course && <span className="text-xs text-text-5">{course.faculty}</span>}
-        </div>
-      </Panel>
-
-      <div className="mt-4 grid gap-4 md:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-4">
-          <Panel className="p-4">
-            <h2 className="mb-3 text-base font-medium">Before class</h2>
-            <Material icon={BookOpenText} title="Pre-read" desc={m.preRead ?? "No pre-read for this session"} action={m.preRead ? "Open pre-read" : undefined} onAction={() => show({ message: "Opening the pre-read (demo)." })} />
-          </Panel>
-
-          <Panel className="p-4">
-            <h2 className="mb-3 text-base font-medium">Deck</h2>
-            <div className="flex gap-4">
-              <div className="flex h-[96px] w-[150px] shrink-0 flex-col justify-between rounded-md border-[0.8px] border-line-3 bg-[#F4F4F4] p-2.5 text-black" aria-hidden>
-                <span className="text-[9px] font-semibold">{course?.short ?? ev.title}</span>
-                <span className="text-[8px] leading-tight text-[#444]">{(ev.subtitle ?? "").slice(0, 60)}</span>
-                <span className="text-[7px] text-[#777]">PDF · 24 slides</span>
-              </div>
-              <div className="flex flex-col justify-between gap-2">
-                <p className="text-sm text-text-2">{m.deck ?? "Deck not uploaded yet"}</p>
-                {m.deck && <Button size="sm" icon={Presentation} onClick={() => show({ message: "Opening the deck (demo)." })}>Open deck</Button>}
-              </div>
-            </div>
-          </Panel>
-
-          <Panel className="p-4">
-            <h2 className="mb-3 text-base font-medium">Recording</h2>
-            <div className="flex aspect-video w-full items-center justify-center rounded-md border-[0.8px] border-line-2 bg-card">
-              <div className="text-center">
-                <PlayCircle size={36} className="mx-auto text-text-5" strokeWidth={1.25} />
-                <p className="mt-2 text-sm text-text-4">{m.recording ? "Play recording" : isPast ? "Recording processing" : "Recording appears here after class"}</p>
-              </div>
-            </div>
-          </Panel>
-        </div>
-
-        <div className="space-y-4">
-          <Panel className="p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-base font-medium">Lecture Lens notes</h2>
-              <span className="text-[11px] text-text-5">Powered by AI</span>
-            </div>
-            <p className="text-sm leading-[1.45] text-text-3">{m.notes ?? "Notes appear after the session is transcribed."}</p>
-            {m.notes && (
-              <button type="button" onClick={() => show({ message: "Opening the full transcript (demo)." })} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-accent">
-                <NotebookPen size={14} /> Read the full transcript
-              </button>
-            )}
-          </Panel>
-
-          {linked && linkedD && (
-            <Panel className="p-4">
-              <h2 className="mb-3 text-base font-medium">Linked assignment</h2>
-              <Link href={`/assignments/${linked.id}`} className="block rounded-md bg-card p-4 hover:ring-1 hover:ring-line-4">
-                <TypeTag type={linked.type} />
-                <p className="mt-2 text-xs text-text-5">{linked.course}</p>
-                <p className="mt-1 text-sm font-medium text-text-2">{linked.title}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {linkedD.done ? (
-                    <DueChip tone="done">Submitted</DueChip>
-                  ) : linked.dueDay ? (
-                    <DueChip tone={linkedD.bucket === "overdue" ? "overdue" : "neutral"}>{dueLabel(linked.dueDay, linked.dueTime)}</DueChip>
-                  ) : null}
-                  {weightText(linked) && <SoftTag>{weightText(linked)}</SoftTag>}
-                </div>
-              </Link>
-            </Panel>
-          )}
-
-          <Panel className="p-4">
-            <h2 className="mb-1 text-base font-medium">Attendance</h2>
-            <p className="text-sm text-text-4">Marked wrong for this class? Tell your programme office.</p>
-            <Button className="mt-3" icon={AlertCircle} onClick={() => setConcern(true)}>Raise attendance concern</Button>
-          </Panel>
-        </div>
-      </div>
-
-      <Dialog
-        open={concern}
-        onClose={() => setConcern(false)}
-        title="Raise attendance concern"
-        description={`${course?.name ?? ev.title} · ${fmtDayLong(ev.date)}, ${fmtTime(ev.start)}`}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConcern(false)}>Cancel</Button>
-            <Button
-              variant="primary"
-              disabled={reason.trim().length < 5}
-              onClick={() => {
-                setConcern(false);
-                setReason("");
-                show({ message: "Concern sent to the programme office. Track it in the Concern tab." });
-              }}
-            >
-              Send concern
-            </Button>
-          </>
-        }
-      >
-        <label className="block text-xs text-text-4" htmlFor="concern-reason">What happened?</label>
-        <textarea
-          id="concern-reason"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          placeholder="For example: I was in class but the scanner didn't pick me up."
-          className="mt-1.5 w-full rounded-md border-[0.8px] border-line-3 bg-card p-2.5 text-sm text-text-1 placeholder:text-text-6"
-        />
-        {reason.length > 0 && reason.trim().length < 5 && <p className="mt-1 text-xs text-text-5">Add a few more words so the office can check.</p>}
-      </Dialog>
-    </div>
-  );
-}
-
-function Material({ icon: Icon, title, desc, action, onAction }: { icon: LucideIcon; title: string; desc: string; action?: string; onAction?: () => void }) {
-  return (
-    <div className="flex items-center gap-3 rounded-md bg-card p-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-chip"><Icon size={18} strokeWidth={1.5} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-text-5">{title}</p>
-        <p className="text-sm text-text-2">{desc}</p>
-      </div>
-      {action && <Button size="sm" onClick={onAction}>{action}</Button>}
+      <ClassHub ev={ev} layout="page" />
     </div>
   );
 }

@@ -50,6 +50,11 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [update]);
 
+  // Marks the page as interactive (React hydrated). Tests wait for it before clicking.
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = "1";
+  }, []);
+
   // close the mobile drawer on navigation
   // eslint-disable-next-line react-hooks/set-state-in-effect -- sync UI to route change
   useEffect(() => setMenu(false), [pathname]);
